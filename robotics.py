@@ -107,6 +107,8 @@ CSS = """
 
 /* ---------- page shell ---------- */
 html { scroll-behavior: smooth; }
+/* Streamlit dims old elements while it reruns, which makes page changes flicker */
+[data-stale="true"], .stale-element { opacity: 1 !important; transition: none !important; }
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] { visibility: hidden; }
 .block-container { width: min(100% - 3rem, 1320px); max-width: 1320px; padding-top: clamp(1rem, 3vh, 2.2rem); padding-bottom: 2.5rem; }
 [data-testid="stElementContainer"]:has(style) { display: none; }
@@ -297,11 +299,81 @@ div[data-baseweb="input"]:focus-within { border-color: rgba(255,255,255,.7); box
 [data-testid="stAppViewContainer"]::before { width: min(68vw, 760px); height: min(68vw, 760px); left: -18vw; top: 8vh; background: radial-gradient(circle, rgba(255,255,255,.07), transparent 68%); animation: drift 18s ease-in-out infinite; }
 [data-testid="stAppViewContainer"]::after { width: min(62vw, 680px); height: min(62vw, 680px); right: -20vw; bottom: -18vh; background: radial-gradient(circle, rgba(255,255,255,.05), transparent 70%); animation: drift 22s ease-in-out infinite reverse; }
 
-/* ---------- click effects (the layer is created by the script below) ---------- */
+/* ---------- jelly cursor, bubbles and click effects (layer is created by the script below) ---------- */
 #fx-layer { position: fixed; inset: 0; z-index: 99999; pointer-events: none; overflow: hidden; }
-.fx-ripple { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); background: radial-gradient(circle, rgba(255,255,255,.28), transparent 70%); box-shadow: 0 0 30px rgba(255,255,255,.25), inset 0 0 12px rgba(255,255,255,.35); animation: lens 1s var(--ease) both; }
-.fx-ripple.big { animation-duration: 1.3s; }
+.bubble, .fx-bubble {
+    border-radius: 50%; border: 1px solid rgba(255,255,255,.5);
+    background: radial-gradient(circle at 30% 28%, rgba(255,255,255,.95) 0, rgba(255,255,255,.35) 18%, rgba(255,255,255,.06) 55%, rgba(255,255,255,.22) 100%);
+    box-shadow: inset 0 -3px 6px rgba(255,255,255,.2), 0 4px 14px rgba(0,0,0,.35), 0 0 12px rgba(255,255,255,.12);
+}
+.fx-bubble { position: absolute; will-change: transform, opacity; animation: bubble var(--t, 1.4s) cubic-bezier(.2,.7,.3,1) forwards; }
+@keyframes bubble {
+    0%   { transform: translate(-50%,-50%) scale(.2); opacity: 0; }
+    14%  { transform: translate(calc(-50% + var(--dx) * .12), calc(-50% + var(--dy) * .12)) scale(1.3,.78); opacity: 1; }
+    28%  { transform: translate(calc(-50% + var(--dx) * .28), calc(-50% + var(--dy) * .28)) scale(.88,1.14); }
+    45%  { transform: translate(calc(-50% + var(--dx) * .5),  calc(-50% + var(--dy) * .5))  scale(1.06,.96); opacity: .95; }
+    80%  { opacity: .7; }
+    100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.45); opacity: 0; }
+}
+#fx-jelly {
+    position: absolute; left: 0; top: 0; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.55), rgba(255,255,255,.12) 40%, rgba(255,255,255,.03) 70%);
+    border: 1px solid rgba(255,255,255,.38);
+    box-shadow: inset 0 2px 6px rgba(255,255,255,.45), inset 0 -6px 14px rgba(255,255,255,.1), 0 8px 24px rgba(0,0,0,.35);
+    -webkit-backdrop-filter: blur(2px) saturate(170%); backdrop-filter: blur(2px) saturate(170%);
+    transition: opacity .4s ease, width .55s var(--spring), height .55s var(--spring), margin .55s var(--spring), scale .35s var(--spring);
+}
+#fx-jelly.on { opacity: 1; }
+#fx-jelly.hot { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+#fx-jelly.press { scale: .68; }
+.fx-ripple { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); background: radial-gradient(circle, rgba(255,255,255,.26), transparent 70%); box-shadow: 0 0 30px rgba(255,255,255,.22), inset 0 0 12px rgba(255,255,255,.35); animation: lens 1.1s var(--ease) both; }
+.fx-ripple.big { animation-duration: 1.4s; }
+@keyframes lens {
+    0%   { transform: scale(.3); opacity: .95; }
+    30%  { transform: scale(5.6,4.5); opacity: .8; }
+    50%  { transform: scale(4.8,5.6); opacity: .6; }
+    100% { transform: scale(8.5); opacity: 0; }
+}
 .fx-bloom { position: absolute; inset: 0; background: radial-gradient(circle at var(--bx) var(--by), rgba(255,255,255,.16), transparent 45%); animation: bloom .9s ease-out forwards; }
+
+/* ---------- loading screen between pages ---------- */
+.loader { position: fixed; inset: 0; z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.3rem;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.07), rgba(0,0,0,.92) 70%), rgba(0,0,0,.7);
+    -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
+.loader.in  { animation: loaderIn .45s var(--ease) both; }
+.loader.out { animation: loaderOut .85s var(--ease) .3s both; pointer-events: none; }
+@keyframes loaderIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes loaderOut { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+.jelly-wrap { position: relative; width: 130px; height: 150px; }
+.jelly { position: absolute; left: 17px; top: 24px; width: 96px; height: 96px; border: 1px solid rgba(255,255,255,.55);
+    background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.95), rgba(255,255,255,.35) 22%, rgba(255,255,255,.07) 56%, rgba(255,255,255,.2) 100%);
+    box-shadow: inset 0 -10px 24px rgba(255,255,255,.18), inset 0 8px 18px rgba(255,255,255,.5), 0 24px 60px rgba(0,0,0,.6), 0 0 60px rgba(255,255,255,.12);
+    animation: blob 4s ease-in-out infinite, jiggle 1.3s ease-in-out infinite; }
+@keyframes blob {
+    0%,100% { border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%; }
+    25% { border-radius: 58% 42% 52% 48% / 48% 56% 44% 52%; }
+    50% { border-radius: 44% 56% 46% 54% / 56% 44% 56% 44%; }
+    75% { border-radius: 52% 48% 58% 42% / 44% 52% 48% 56%; }
+}
+@keyframes jiggle {
+    0%,100% { transform: translateY(0) scale(1,1); }
+    20% { transform: translateY(8px) scale(1.14,.86); }
+    40% { transform: translateY(-14px) scale(.9,1.12); }
+    60% { transform: translateY(2px) scale(1.06,.95); }
+    80% { transform: translateY(-3px) scale(.98,1.03); }
+}
+.jelly-shadow { position: absolute; left: 30px; bottom: 6px; width: 70px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.2); filter: blur(6px); animation: shadowPulse 1.3s ease-in-out infinite; }
+@keyframes shadowPulse { 0%,100% { transform: scale(1); opacity: .6; } 40% { transform: scale(.6); opacity: .3; } 20% { transform: scale(1.15); opacity: .7; } }
+.jelly-wrap .bubble { position: absolute; bottom: 70px; opacity: 0; animation: bubbleUp 2.6s ease-in infinite; }
+.jelly-wrap .b1 { left: 8px;  width: 14px; height: 14px; }
+.jelly-wrap .b2 { right: 6px; width: 9px;  height: 9px;  animation-delay: .9s; }
+.jelly-wrap .b3 { left: 58px; width: 11px; height: 11px; animation-delay: 1.7s; }
+@keyframes bubbleUp { 0% { transform: translateY(40px) scale(.4); opacity: 0; } 18% { opacity: .95; } 100% { transform: translateY(-70px) scale(1.15,1.3); opacity: 0; } }
+.loader-text { font-size: .95rem; font-weight: 500; letter-spacing: .02em; color: #e5e5ea; animation: softPulse 1.6s ease-in-out infinite; }
+.loader-bar { width: min(240px, 60vw); height: 5px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.5); }
+.loader-bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(90deg, #fff, #a1a1a6); transform-origin: left; }
+.loader.in .loader-bar i { animation: loadFill 1s cubic-bezier(.4,0,.2,1) both; }
+@keyframes loadFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* ---------- responsive ---------- */
 @media (min-width: 1100px) { .block-container { width: min(100% - 5rem, 1380px); max-width: 1380px; } [class*="st-key-page-"], [class*="st-key-leave-"] { padding: 2.4rem 3rem; } .stage { min-height: 300px; } }
@@ -324,9 +396,10 @@ div[data-baseweb="input"]:focus-within { border-color: rgba(255,255,255,.7); box
 }
 """
 
-# Click / hover effects. Runs once in the browser and attaches to the main page:
-#  - a glass "lens" ripple (and a soft light bloom on buttons) where you click
-#  - the panel dips slightly under a pressed button
+# Click / pointer effects. Runs once in the browser and attaches to the main page:
+#  - a soft jelly glass orb follows the pointer, stretching as it moves and swelling over buttons
+#  - glass bubbles trail behind the pointer and burst out of every click
+#  - buttons squish like jelly when pressed; the panel dips slightly
 #  - the specular highlight on glass follows the pointer
 FX_JS = """
 <script>
@@ -334,59 +407,115 @@ FX_JS = """
   var P = window.parent, D = P.document;
   if (P.__glassFX) return;
   P.__glassFX = true;
+  var reduce = P.matchMedia && P.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var layer = D.createElement('div'); layer.id = 'fx-layer'; D.body.appendChild(layer);
+  var jelly = D.createElement('div'); jelly.id = 'fx-jelly'; layer.appendChild(jelly);
   var HOVER = '.stButton button,.card,.timer-card,.brief,.navbar,div[role="radiogroup"] label,[class*="st-key-page-"]';
   var BTN = '.stButton button, div[role="radiogroup"] label';
-  var queued = false, last = null;
+  var HOT = 'button, label, a, input, [role="slider"], [role="radio"]';
+  var queued = false, last = null, running = false, seen = false;
+  var tx = 0, ty = 0, x = 0, y = 0, lx = 0, ly = 0, travel = 0;
 
-  D.addEventListener('pointermove', function (e) {
-    last = e;
-    if (queued) return;
-    queued = true;
-    P.requestAnimationFrame(function () {
-      queued = false;
-      var path = last.composedPath ? last.composedPath() : [];
-      for (var i = 0; i < path.length; i++) {
-        var el = path[i];
-        if (el.matches && el.matches(HOVER)) {
-          var r = el.getBoundingClientRect();
-          el.style.setProperty('--mx', (last.clientX - r.left) + 'px');
-          el.style.setProperty('--my', (last.clientY - r.top) + 'px');
-        }
+  function frame() {
+    var dx = tx - x, dy = ty - y;
+    x += dx * 0.2; y += dy * 0.2;
+    var sp = Math.sqrt(dx * dx + dy * dy);
+    var k = Math.min(sp / 90, 0.75);
+    var ang = Math.atan2(dy, dx) * 57.2958;
+    jelly.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + ang + 'deg) scale(' + (1 + k) + ',' + (1 - k * 0.45) + ')';
+    if (sp > 0.2) P.requestAnimationFrame(frame); else running = false;
+  }
+
+  function hoverLight() {
+    queued = false;
+    var path = last.composedPath ? last.composedPath() : [];
+    for (var i = 0; i < path.length; i++) {
+      var el = path[i];
+      if (el.matches && el.matches(HOVER)) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', (last.clientX - r.left) + 'px');
+        el.style.setProperty('--my', (last.clientY - r.top) + 'px');
       }
-    });
-  }, { passive: true });
+    }
+  }
 
-  function spawn(x, y, big) {
+  function bubble(px, py, dx, dy, size, t) {
+    if (layer.childElementCount > 90) return;
+    var b = D.createElement('span');
+    b.className = 'fx-bubble';
+    b.style.cssText = 'left:' + px + 'px;top:' + py + 'px;width:' + size + 'px;height:' + size + 'px;--dx:' + dx + 'px;--dy:' + dy + 'px;--t:' + t + 's';
+    layer.appendChild(b);
+    setTimeout(function () { b.remove(); }, t * 1000 + 120);
+  }
+
+  function burst(px, py, big) {
+    var n = big ? 12 : 7;
+    for (var i = 0; i < n; i++) {
+      var a = Math.PI * 2 * i / n + Math.random() * 0.5;
+      var d = (big ? 70 : 44) + Math.random() * (big ? 70 : 40);
+      bubble(px, py, Math.cos(a) * d, Math.sin(a) * d - 20, (big ? 8 : 5) + Math.random() * (big ? 14 : 8), 1 + Math.random() * 0.6);
+    }
+  }
+
+  function ripple(px, py, big) {
     for (var i = 0; i < (big ? 2 : 1); i++) {
       var s = D.createElement('span');
       s.className = 'fx-ripple' + (big ? ' big' : '');
-      s.style.left = x + 'px'; s.style.top = y + 'px';
+      s.style.left = px + 'px'; s.style.top = py + 'px';
       if (i) s.style.animationDelay = '.14s';
       layer.appendChild(s);
-      setTimeout((function (el) { return function () { el.remove(); }; })(s), 1600);
+      setTimeout((function (el) { return function () { el.remove(); }; })(s), 1700);
     }
     if (big) {
       var b = D.createElement('div'); b.className = 'fx-bloom';
-      b.style.setProperty('--bx', x + 'px'); b.style.setProperty('--by', y + 'px');
+      b.style.setProperty('--bx', px + 'px'); b.style.setProperty('--by', py + 'px');
       layer.appendChild(b);
       setTimeout(function () { b.remove(); }, 1000);
     }
   }
 
+  D.addEventListener('pointermove', function (e) {
+    last = e;
+    if (!queued) { queued = true; P.requestAnimationFrame(hoverLight); }
+    if (e.pointerType === 'touch' || reduce) return;
+    tx = e.clientX; ty = e.clientY;
+    if (!seen) { seen = true; x = tx; y = ty; lx = tx; ly = ty; }
+    jelly.classList.add('on');
+    jelly.classList.toggle('hot', !!(e.target.closest && e.target.closest(HOT)));
+    if (!running) { running = true; P.requestAnimationFrame(frame); }
+    travel += Math.sqrt((tx - lx) * (tx - lx) + (ty - ly) * (ty - ly));
+    lx = tx; ly = ty;
+    if (travel > 38) {
+      travel = 0;
+      bubble(tx + (Math.random() - 0.5) * 10, ty + (Math.random() - 0.5) * 10,
+             (Math.random() - 0.5) * 50, -(40 + Math.random() * 60), 6 + Math.random() * 12, 1.2 + Math.random() * 0.8);
+    }
+  }, { passive: true });
+
+  D.documentElement.addEventListener('mouseleave', function () { jelly.classList.remove('on'); });
+
   D.addEventListener('pointerdown', function (e) {
-    var t = e.target, btn = t.closest ? t.closest(BTN) : null;
-    spawn(e.clientX, e.clientY, !!btn);
-    if (btn) {
+    var btn = e.target.closest ? e.target.closest(BTN) : null;
+    ripple(e.clientX, e.clientY, !!btn);
+    if (reduce) return;
+    jelly.classList.add('press');
+    burst(e.clientX, e.clientY, !!btn);
+    if (btn && btn.animate) {
+      btn.animate([
+        { transform: 'scale(1)' },
+        { transform: 'scale(.93,.9)', offset: 0.18 },
+        { transform: 'scale(1.07,1.1)', offset: 0.45 },
+        { transform: 'scale(.98,.97)', offset: 0.7 },
+        { transform: 'scale(1)' }
+      ], { duration: 700, easing: 'cubic-bezier(.22,1,.36,1)' });
       var panel = btn.closest('[class*="st-key-page-"]');
       if (panel && panel.animate) {
-        panel.animate(
-          [{ transform: 'scale(1)' }, { transform: 'scale(.99)' }, { transform: 'scale(1)' }],
-          { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)' }
-        );
+        panel.animate([{ transform: 'scale(1)' }, { transform: 'scale(.992)' }, { transform: 'scale(1)' }],
+                      { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)' });
       }
     }
   }, true);
+  D.addEventListener('pointerup', function () { jelly.classList.remove('press'); }, true);
 })();
 </script>
 """
@@ -679,9 +808,7 @@ def page_home():
     )
 
     if st.button("Play", key="play_btn"):
-        with st.spinner("Preparing your challenge..."):
-            time.sleep(0.35)
-            navigate("setup")
+        navigate("setup")
 
     st.markdown(
         '<div class="home-footnote">A quiet space to focus, memorize and build.</div>',
@@ -734,14 +861,10 @@ def page_setup():
 
     st.write("")
     if st.button("Start game", disabled=no_time, key="start_btn"):
-        with st.spinner("Building your 3D challenge..."):
-            time.sleep(0.45)
-            start_game()
+        start_game()
 
     if st.button("Back", key="back_home_btn"):
-        with st.spinner("Returning to welcome screen..."):
-            time.sleep(0.28)
-            navigate("home")
+        navigate("home")
 
 
 def page_game():
@@ -777,9 +900,7 @@ def page_game():
     )
 
     if st.button("Back to setup", key="back_setup_btn"):
-        with st.spinner("Opening game settings..."):
-            time.sleep(0.28)
-            navigate("setup")
+        navigate("setup")
 
 
 PAGES = {"home": page_home, "setup": page_setup, "game": page_game}
@@ -790,18 +911,36 @@ def set_direction():
     st.markdown(f"<style>:root {{ --dir: {ss.direction}; }}</style>", unsafe_allow_html=True)
 
 
+LOADER_TEXT = {"home": "Returning home", "setup": "Preparing your challenge", "game": "Building your 3D challenge"}
+
+
+def loader_html(phase: str, text: str) -> str:
+    """Full-screen glass loading screen with a wobbling jelly orb. phase: "in" fades in, "out" fades away."""
+    return (
+        f'<div class="loader {phase}"><div class="jelly-wrap">'
+        '<span class="bubble b1"></span><span class="bubble b2"></span><span class="bubble b3"></span>'
+        '<div class="jelly"></div><div class="jelly-shadow"></div></div>'
+        f'<div class="loader-text">{text}</div><div class="loader-bar"><i></i></div></div>'
+    )
+
+
 if ss.page == "leave":
-    # Phase 1: the old page glides out.
+    # Phase 1: the loading screen fades in while the old page glides out.
     set_direction()
+    st.markdown(loader_html("in", LOADER_TEXT[ss.nav_to]), unsafe_allow_html=True)
     with st.container(key=f"leave-{ss.nav_from}"):
         PAGES[ss.nav_from]()
-    time.sleep(0.5)
+    time.sleep(1.0)
     if ss.nav_to == "game":
         ss.end_ts = time.time() + ss.remaining   # start the clock when the game page arrives
+    ss.arrived = ss.nav_to
     ss.page = ss.nav_to
     st.rerun()
 else:
-    # Phase 2: the new page glides in.
+    # Phase 2: the new page glides in underneath while the loading screen fades away.
     set_direction()
+    arrived = ss.pop("arrived", None)
+    if arrived:
+        st.markdown(loader_html("out", LOADER_TEXT[arrived]), unsafe_allow_html=True)
     with st.container(key=f"page-{ss.page}"):
         PAGES[ss.page]()
