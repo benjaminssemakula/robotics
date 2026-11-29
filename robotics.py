@@ -47,26 +47,35 @@ else:
     VIDEO_BACKGROUND_HTML = '<div id="app-video-overlay"></div>'
 
 BACKGROUND_CSS = """
-.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+/* Create a dedicated stacking context so the video can never cover Streamlit UI. */
+.stApp {
+    position: relative !important;
+    isolation: isolate !important;
     background: transparent !important;
 }
+[data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {
+    background: transparent !important;
+    position: relative !important;
+    z-index: 1 !important;
+}
 #app-video-background {
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    height: 100vh;
-    object-fit: cover;
-    object-position: center;
-    z-index: 0;
-    pointer-events: none;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    object-fit: cover !important;
+    object-position: center !important;
+    z-index: -2 !important;
+    pointer-events: none !important;
 }
 #app-video-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: -1 !important;
+    pointer-events: none !important;
     background: linear-gradient(135deg, rgba(4,8,20,.58), rgba(8,10,28,.42));
 }
+.block-container { position: relative !important; z-index: 2 !important; }
 """
 
 # ----------------------------------------------------------------------------
