@@ -5,7 +5,7 @@ Run with:
     pip install streamlit plotly
     streamlit run robotic_arm_game.py
 
-Needs Streamlit 1.37+ (uses st.fragment for the live countdown).
+Needs Streamlit 1.39+ (st.fragment for the countdown, container keys for page animations).
 """
 
 import math
@@ -23,25 +23,64 @@ st.set_page_config(page_title="Robotic Arm Building Game", page_icon="🦾", lay
 st.markdown(
     """
     <style>
-    .stApp { background: radial-gradient(circle at top, #1b2a41 0%, #0b1220 70%); }
+    /* ---------- keyframes ---------- */
+    @keyframes bgShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+    @keyframes floatY  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+    @keyframes glow    { 0%,100%{text-shadow:0 0 12px #4cc9f0,0 0 28px #4361ee} 50%{text-shadow:0 0 22px #4cc9f0,0 0 50px #7209b7} }
+    @keyframes swing   { 0%,100%{transform:rotate(-14deg)} 50%{transform:rotate(14deg)} }
+    @keyframes pageIn  { from{opacity:0; transform:translateY(26px) scale(.98)} to{opacity:1; transform:none} }
+    @keyframes pop     { 0%{transform:scale(.3); opacity:0} 60%{transform:scale(1.15); opacity:1} 100%{transform:scale(1)} }
+    @keyframes shake   { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-12px)} 40%{transform:translateX(12px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} }
+    @keyframes pulseLow{ 0%,100%{transform:scale(1); color:#ff4d6d} 50%{transform:scale(1.12); color:#ff9aab} }
+    @keyframes blink   { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+    /* ---------- base ---------- */
+    .stApp {
+        background: linear-gradient(-45deg, #0b1220, #1b2a41, #14213d, #0b1220);
+        background-size: 400% 400%;
+        animation: bgShift 18s ease infinite;
+    }
+    /* each page lives in a container with its own key, so this plays on every page change */
+    [class*="st-key-page-"] { animation: pageIn .6s ease-out both; }
+
+    /* ---------- home ---------- */
     .game-title {
         text-align: center; font-size: 3.2rem; font-weight: 800; color: #f5f7fa;
-        margin-top: 18vh; line-height: 1.15;
+        margin-top: 14vh; line-height: 1.15;
+        animation: floatY 3.5s ease-in-out infinite, glow 3s ease-in-out infinite;
     }
+    .arm-icon { display: inline-block; transform-origin: 20% 80%; animation: swing 2.2s ease-in-out infinite; }
     .game-sub { text-align: center; color: #8fa3bf; margin-bottom: 2rem; font-size: 1.1rem; }
     .page-head { text-align: center; color: #f5f7fa; font-size: 2rem; font-weight: 700; margin-bottom: 1rem; }
+
+    /* ---------- timer ---------- */
     .timer-box {
         text-align: center; font-size: 4rem; font-weight: 800; color: #4cc9f0;
         font-family: monospace; padding: .2rem 0;
     }
-    .timer-box.paused { color: #f9c74f; }
+    .timer-box.paused { color: #f9c74f; animation: blink 1.2s ease-in-out infinite; }
+    .timer-box.low   { animation: pulseLow 1s ease-in-out infinite; }
     .timesup {
         text-align: center; font-size: 3.4rem; font-weight: 900; color: #ff4d6d;
         background: rgba(255, 77, 109, .12); border: 2px solid #ff4d6d;
         border-radius: 16px; padding: 1rem; margin: .5rem 0;
+        animation: pop .6s ease-out, shake .5s ease-in-out .6s 3;
     }
-    div.stButton > button { width: 100%; font-size: 1.15rem; padding: .6rem 0; }
+
+    /* ---------- buttons ---------- */
+    div.stButton > button {
+        width: 100%; font-size: 1.15rem; padding: .6rem 0;
+        transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    div.stButton > button:hover:not(:disabled) {
+        transform: translateY(-3px) scale(1.03);
+        box-shadow: 0 8px 22px rgba(76, 201, 240, .35);
+    }
+    div.stButton > button:active:not(:disabled) { transform: scale(.96); }
     label, .stRadio label, .stSlider label, .stNumberInput label { color: #dbe4f0 !important; }
+
+    /* respect people who turn animations off in their OS */
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     </style>
     """,
     unsafe_allow_html=True,
@@ -202,7 +241,11 @@ def timer_panel():
         st.markdown('<div class="timesup">⏰ TIME\'S UP!</div>', unsafe_allow_html=True)
         st.markdown('<div class="timer-box">00:00</div>', unsafe_allow_html=True)
     else:
-        cls = "timer-box paused" if ss.status == "paused" else "timer-box"
+        cls = "timer-box"
+        if ss.status == "paused":
+            cls += " paused"
+        elif secs <= 10:
+            cls += " low"
         st.markdown(f'<div class="{cls}">{clock}</div>', unsafe_allow_html=True)
         if ss.status == "paused":
             st.markdown("<div style='text-align:center;color:#f9c74f'>⏸ Paused</div>",
@@ -222,7 +265,7 @@ def timer_panel():
 # Pages
 # ----------------------------------------------------------------------------
 def page_home():
-    st.markdown('<div class="game-title">🦾 Robotic Arm<br>Building Game</div>',
+    st.markdown('<div class="game-title"><span class="arm-icon">🦾</span> Robotic Arm<br>Building Game</div>',
                 unsafe_allow_html=True)
     st.markdown('<div class="game-sub">Study the structure. Build it before time runs out.</div>',
                 unsafe_allow_html=True)
@@ -268,4 +311,5 @@ def page_game():
     st.button("← Back to setup", on_click=go_to, args=("setup",), key="back_setup_btn")
 
 
-{"home": page_home, "setup": page_setup, "game": page_game}[ss.page]()
+with st.container(key=f"page-{ss.page}"):
+    {"home": page_home, "setup": page_setup, "game": page_game}[ss.page]()
