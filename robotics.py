@@ -308,6 +308,81 @@ div[data-baseweb="input"]:focus-within { border-color: rgba(125,211,252,.7); box
   .fb { font-size: .62rem; padding: .3rem .55rem; }
   .timer-box { font-size: 3.3rem; }
 }
+
+/* ---------- immersive glide layer ---------- */
+html { scroll-behavior: smooth; }
+@keyframes ambientDrift {
+  0%, 100% { transform: translate3d(-3%, -2%, 0) scale(1); opacity: .35; }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.12); opacity: .65; }
+}
+@keyframes panelArrive {
+  0% { opacity: 0; transform: translate3d(0, 34px, 0) scale(.985); filter: blur(7px); }
+  65% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@keyframes orbitGlow {
+  0%, 100% { opacity: .28; transform: scale(.96); }
+  50% { opacity: .62; transform: scale(1.06); }
+}
+@keyframes chartReveal {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.985); filter: blur(5px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@keyframes statusGlow {
+  0%, 100% { box-shadow: 0 0 0 rgba(125,211,252,0); }
+  50% { box-shadow: 0 0 24px rgba(125,211,252,.14); }
+}
+
+/* Soft moving light behind the interface; never blocks clicks. */
+[data-testid="stAppViewContainer"]::before {
+  content: ""; position: fixed; z-index: 0; pointer-events: none;
+  width: min(68vw, 760px); height: min(68vw, 760px); left: -18vw; top: 8vh;
+  border-radius: 50%; filter: blur(85px);
+  background: radial-gradient(circle, rgba(80,125,210,.20), rgba(80,125,210,0) 68%);
+  animation: ambientDrift 18s ease-in-out infinite;
+}
+[data-testid="stAppViewContainer"]::after {
+  content: ""; position: fixed; z-index: 0; pointer-events: none;
+  width: min(62vw, 680px); height: min(62vw, 680px); right: -20vw; bottom: -18vh;
+  border-radius: 50%; filter: blur(95px);
+  background: radial-gradient(circle, rgba(151,105,220,.16), rgba(151,105,220,0) 70%);
+  animation: ambientDrift 22s ease-in-out infinite reverse;
+}
+
+/* Each screen arrives with a soft focus-to-clear glide. */
+[class*="st-key-page-"] { animation: panelArrive .9s var(--ease) both; }
+[class*="st-key-page-"] .page-head { animation: riseT .8s var(--ease) .10s both; }
+[class*="st-key-page-"] .page-sub { animation: riseT .8s var(--ease) .17s both; }
+[class*="st-key-page-"] .card { transform-origin: center bottom; }
+[class*="st-key-page-"] .card:nth-child(1) { animation-delay: .16s, 1.4s; }
+[class*="st-key-page-"] .card:nth-child(2) { animation-delay: .25s, 1.5s; }
+[class*="st-key-page-"] .card:nth-child(3) { animation-delay: .34s, 1.6s; }
+
+/* Make the 3D model feel like it settles into the scene. */
+[data-testid="stPlotlyChart"] {
+  transform-origin: center center;
+  animation: chartReveal 1.05s var(--ease) .18s both;
+  transition: box-shadow .5s ease, border-color .5s ease;
+}
+[data-testid="stPlotlyChart"]:hover {
+  border-color: rgba(125,211,252,.34);
+  box-shadow: 0 18px 48px rgba(0,0,0,.28), 0 0 34px rgba(125,211,252,.08), inset 0 1px 0 rgba(255,255,255,.14);
+}
+
+/* Subtle hover response and a restrained glow on key actions. */
+.stButton button, div[role="radiogroup"] label, .stSlider [role="slider"] {
+  will-change: transform;
+}
+.st-key-play_btn button, .st-key-start_btn button { animation: breathe 3.8s ease-in-out infinite, statusGlow 4s ease-in-out infinite; }
+.st-key-play_btn button:hover, .st-key-start_btn button:hover { transform: translateY(-4px) scale(1.012); }
+.timer-card { animation: riseT .65s var(--ease) both; }
+.note, .brief { transition: transform .45s var(--ease), border-color .45s ease, background .45s ease; }
+.note:hover, .brief:hover { transform: translateY(-2px); border-color: rgba(125,211,252,.34); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  [data-testid="stAppViewContainer"]::before, [data-testid="stAppViewContainer"]::after { animation: none !important; }
+}
 """
 st.markdown("<style>" + BACKGROUND_CSS + CSS + "</style>", unsafe_allow_html=True)
 
