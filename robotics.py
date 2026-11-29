@@ -6,11 +6,14 @@ Run with:
     streamlit run robotic_arm_game.py
 
 Needs Streamlit 1.39+ (st.fragment for the countdown, container keys for page animations).
+Buttons show a brief glass-style loading state before their action completes.
 """
 
+import base64
 import math
 import random
 import time
+from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -22,13 +25,48 @@ st.set_page_config(
 )
 
 # ----------------------------------------------------------------------------
-# >>> PUT YOUR BACKGROUND HERE <<<
-# Replace the line inside .stApp with your own image or video styling, e.g.
-#   .stApp { background: url("https://your-link/bg.jpg") center / cover fixed no-repeat; }
-# The glass panels blur whatever is behind them, so any picture works.
+# VIDEO BACKGROUND
+# Keep background.mp4 in the SAME folder as this Python file.
+# The video is embedded as base64 so it also works when deployed on Streamlit
+# Community Cloud (provided background.mp4 is committed to the GitHub repo).
 # ----------------------------------------------------------------------------
+VIDEO_PATH = Path(__file__).resolve().parent / "background.mp4"
+VIDEO_BACKGROUND_HTML = ""
+
+if VIDEO_PATH.is_file():
+    video_bytes = VIDEO_PATH.read_bytes()
+    video_base64 = base64.b64encode(video_bytes).decode("utf-8")
+    VIDEO_BACKGROUND_HTML = f"""
+    <video id="app-video-background" autoplay muted loop playsinline preload="auto">
+      <source src="data:video/mp4;base64,{video_base64}" type="video/mp4">
+    </video>
+    <div id="app-video-overlay"></div>
+    """
+else:
+    # A readable fallback if the video has not been added yet.
+    VIDEO_BACKGROUND_HTML = '<div id="app-video-overlay"></div>'
+
 BACKGROUND_CSS = """
-.stApp { background: #060913; }
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+    background: transparent !important;
+}
+#app-video-background {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    object-position: center;
+    z-index: 0;
+    pointer-events: none;
+}
+#app-video-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(4,8,20,.58), rgba(8,10,28,.42));
+}
 """
 
 # ----------------------------------------------------------------------------
@@ -221,6 +259,14 @@ html, body, .stApp, .stApp button, .stApp input { font-family: 'Inter', system-u
 .stButton button:hover:not(:disabled) { transform: translateY(-3px); background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.34); box-shadow: 0 16px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.22); }
 .stButton button:hover:not(:disabled)::after { transform: translateX(120%); }
 .stButton button:active:not(:disabled) { transform: translateY(0) scale(.98); transition-duration: .12s; }
+/* Streamlit's real spinner becomes a compact glass loading indicator. */
+[data-testid="stSpinner"] { display: flex; align-items: center; justify-content: center; padding: .65rem 1rem; margin: .35rem 0 .65rem; border: 1px solid rgba(125,211,252,.24); border-radius: 14px; background: linear-gradient(110deg, rgba(125,211,252,.10), rgba(167,139,250,.10)); box-shadow: 0 8px 28px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.10); animation: loadingAppear .28s var(--ease) both; }
+[data-testid="stSpinner"] p { color: #dcecff !important; font-size: .88rem !important; letter-spacing: .04em; }
+[data-testid="stSpinner"] svg { stroke: var(--sky) !important; }
+@keyframes loadingAppear { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.stButton button:focus-visible { outline: 2px solid rgba(125,211,252,.85); outline-offset: 4px; }
+.stButton button:active:not(:disabled) { box-shadow: 0 0 0 5px rgba(125,211,252,.12), 0 0 28px rgba(125,211,252,.28); }
+
 .stButton button:disabled { opacity: .4; }
 .st-key-play_btn button, .st-key-start_btn button {
     color: #06101f; border: 1px solid rgba(255,255,255,.45);
@@ -384,7 +430,7 @@ html { scroll-behavior: smooth; }
   [data-testid="stAppViewContainer"]::before, [data-testid="stAppViewContainer"]::after { animation: none !important; }
 }
 """
-st.markdown("<style>" + BACKGROUND_CSS + CSS + "</style>", unsafe_allow_html=True)
+st.markdown(VIDEO_BACKGROUND_HTML + "<style>" + BACKGROUND_CSS + CSS + "</style>", unsafe_allow_html=True)
 
 # ----------------------------------------------------------------------------
 # State
@@ -581,13 +627,19 @@ def timer_panel():
     st.markdown(card, unsafe_allow_html=True)
 
     c1, c2 = st.columns(2)
-    c1.button(
+    if c1.button(
         "Resume" if ss.status == "paused" else "Pause",
-        on_click=pause_or_resume,
         disabled=(ss.status == "finished"),
         key="pause_btn",
-    )
-    c2.button("Reset time", on_click=reset_timer, key="reset_btn")
+    ):
+        with st.spinner("Updating timer..."):
+            time.sleep(0.28)
+            pause_or_resume()
+
+    if c2.button("Reset time", key="reset_btn"):
+        with st.spinner("Resetting timer..."):
+            time.sleep(0.28)
+            reset_timer()
 
 
 # ----------------------------------------------------------------------------
@@ -648,7 +700,10 @@ def page_home():
         unsafe_allow_html=True,
     )
 
-    st.button("Play", on_click=navigate, args=("setup",), key="play_btn")
+    if st.button("Play", key="play_btn"):
+        with st.spinner("Preparing your challenge..."):
+            time.sleep(0.35)
+            navigate("setup")
 
     st.markdown(
         '<div class="home-footnote">A quiet space to focus, memorize and build.</div>',
@@ -701,8 +756,15 @@ def page_setup():
     )
 
     st.write("")
-    st.button("Start game", on_click=start_game, disabled=no_time, key="start_btn")
-    st.button("Back", on_click=navigate, args=("home",), key="back_home_btn")
+    if st.button("Start game", disabled=no_time, key="start_btn"):
+        with st.spinner("Building your 3D challenge..."):
+            time.sleep(0.45)
+            start_game()
+
+    if st.button("Back", key="back_home_btn"):
+        with st.spinner("Returning to welcome screen..."):
+            time.sleep(0.28)
+            navigate("home")
 
 
 def page_game():
@@ -737,7 +799,10 @@ def page_game():
         unsafe_allow_html=True,
     )
 
-    st.button("Back to setup", on_click=navigate, args=("setup",), key="back_setup_btn")
+    if st.button("Back to setup", key="back_setup_btn"):
+        with st.spinner("Opening game settings..."):
+            time.sleep(0.28)
+            navigate("setup")
 
 
 PAGES = {"home": page_home, "setup": page_setup, "game": page_game}
