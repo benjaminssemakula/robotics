@@ -22,9 +22,19 @@ st.set_page_config(
 )
 
 # ----------------------------------------------------------------------------
+# >>> PUT YOUR BACKGROUND HERE <<<
+# Replace the line inside .stApp with your own image or video styling, e.g.
+#   .stApp { background: url("https://your-link/bg.jpg") center / cover fixed no-repeat; }
+# The glass panels blur whatever is behind them, so any picture works.
+# ----------------------------------------------------------------------------
+BACKGROUND_CSS = """
+.stApp { background: #060913; }
+"""
+
+# ----------------------------------------------------------------------------
 # Glass styling
-# Everything that moves uses only transform / opacity / translate / scale, which
-# the browser can run on the GPU, so the gliding stays smooth.
+# Everything that moves uses only transform / opacity / translate / rotate / scale,
+# which the browser can run on the GPU, so the gliding stays smooth.
 # ----------------------------------------------------------------------------
 CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
@@ -32,59 +42,40 @@ CSS = """
 :root { --sky: #7dd3fc; --violet: #a78bfa; --ink: #e9eefc; --muted: #93a0c0; --ease: cubic-bezier(.22, 1, .36, 1); }
 
 /* ---------- keyframes ---------- */
-@keyframes drift   { from { transform: translate3d(0,0,0) rotate(0deg) scale(1); }    to { transform: translate3d(3vw,-2vh,0) rotate(10deg) scale(1.1); } }
-@keyframes drift2  { from { transform: translate3d(0,0,0) rotate(0deg) scale(1.05); } to { transform: translate3d(-4vw,3vh,0) rotate(-12deg) scale(.95); } }
 @keyframes pageIn  { from { opacity: 0; transform: translate3d(calc(var(--dir, 1) * 70px), 14px, 0) scale(.975); } to { opacity: 1; transform: none; } }
 @keyframes glideOut{ from { opacity: 1; transform: none; } to { opacity: 0; transform: translate3d(calc(var(--dir, 1) * -70px), -10px, 0) scale(.975); } }
 @keyframes rise    { from { opacity: 0; transform: translate3d(0, 22px, 0); } to { opacity: 1; transform: none; } }
+@keyframes riseT   { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: 0 0; } }
+@keyframes idleFloat { 0%,100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @keyframes floatY  { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-12px,0); } }
+@keyframes floatT  { 0%,100% { translate: 0 0; } 50% { translate: 0 -14px; } }
+@keyframes tumble  { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes spin    { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes spinRev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
 @keyframes swingA  { from { transform: rotate(-7deg); }  to { transform: rotate(9deg); } }
 @keyframes swingB  { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
 @keyframes swingC  { from { transform: rotate(-8deg); }  to { transform: rotate(8deg); } }
-@keyframes breathe { 0%,100% { scale: 1; } 50% { scale: 1.03; } }
+@keyframes breathe { 0%,100% { scale: 1; } 50% { scale: 1.025; } }
+@keyframes ripple  { from { transform: scale(1); opacity: .7; } to { transform: scale(1.16, 1.55); opacity: 0; } }
 @keyframes softPulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
 @keyframes lowPulse  { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: .8; } }
 @keyframes pop     { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes cubeIn  { from { opacity: 0; transform: scale(.4) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sheen   { from { transform: translateX(-130%); } to { transform: translateX(130%); } }
 
 /* ---------- page shell ---------- */
-.stApp { background: #060913; }
 [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] { background: transparent; }
 #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"], [data-testid="stStatusWidget"] { visibility: hidden; }
-.block-container { position: relative; z-index: 2; max-width: 720px; padding-top: 2.5rem; padding-bottom: 3rem; }
+.block-container { position: relative; z-index: 2; max-width: 740px; padding-top: 2.2rem; padding-bottom: 3rem; }
 /* style-only elements take no space */
 [data-testid="stElementContainer"]:has(style) { display: none; }
 
-/* drifting aurora light, two layers for depth; the scene style below slides them between pages */
-.stApp::before {
-    content: ""; position: fixed; inset: -25vmax; z-index: 0; pointer-events: none; will-change: transform;
-    background:
-        radial-gradient(34vmax 34vmax at 22% 28%, rgba(99,102,241,.50), transparent 62%),
-        radial-gradient(30vmax 30vmax at 78% 26%, rgba(56,189,248,.34), transparent 62%),
-        radial-gradient(40vmax 40vmax at 58% 82%, rgba(168,85,247,.34), transparent 62%);
-    translate: 0 0; transition: translate 1.7s var(--ease); animation: drift 38s ease-in-out infinite alternate;
-}
-[data-testid="stAppViewContainer"]::before {
-    content: ""; position: fixed; inset: -25vmax; z-index: 0; pointer-events: none; will-change: transform;
-    background:
-        radial-gradient(22vmax 22vmax at 70% 60%, rgba(45,212,191,.22), transparent 62%),
-        radial-gradient(20vmax 20vmax at 30% 75%, rgba(244,114,182,.20), transparent 62%);
-    translate: 0 0; transition: translate 2.1s var(--ease); animation: drift2 46s ease-in-out infinite alternate;
-}
-/* fine grain and soft vignette */
-.stApp::after {
-    content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none;
-    background-image:
-        radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55) 100%),
-        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.06'/></svg>");
-}
-
-/* typography */
 html, body, .stApp, .stApp button, .stApp input { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 .stApp p, .stApp label, .stApp li { font-family: 'Inter', system-ui, sans-serif; font-size: 1rem; color: var(--ink); }
 
 /* ---------- glass panel (every page) ---------- */
 [class*="st-key-page-"], [class*="st-key-leave-"] {
-    position: relative; padding: 2.3rem 2.2rem 2rem; border-radius: 30px; will-change: transform, opacity;
+    position: relative; padding: 2rem 2rem 1.8rem; border-radius: 32px; will-change: transform, opacity;
     background: linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.035));
     border: 1px solid rgba(255,255,255,.16);
     -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
@@ -96,7 +87,7 @@ html, body, .stApp, .stApp button, .stApp input { font-family: 'Inter', system-u
 }
 [class*="st-key-page-"]  { animation: pageIn .85s var(--ease) both; }
 [class*="st-key-leave-"] { animation: glideOut .45s cubic-bezier(.55, 0, .8, .3) both; pointer-events: none; }
-/* children glide up one after another */
+/* top-level blocks glide up one after another */
 [class*="st-key-page-"] > * { animation: rise .9s var(--ease) both; }
 [class*="st-key-page-"] > *:nth-child(1)  { animation-delay: .05s; }
 [class*="st-key-page-"] > *:nth-child(2)  { animation-delay: .10s; }
@@ -108,10 +99,40 @@ html, body, .stApp, .stApp button, .stApp input { font-family: 'Inter', system-u
 [class*="st-key-page-"] > *:nth-child(8)  { animation-delay: .40s; }
 [class*="st-key-page-"] > *:nth-child(n+9) { animation-delay: .45s; }
 
+/* ---------- glass cards (used on every page) ---------- */
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; perspective: 900px; margin: .4rem 0 .8rem; }
+.card {
+    position: relative; overflow: hidden; padding: 1.1rem 1rem 1rem; border-radius: 20px;
+    background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
+    border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.16);
+    transition: transform .6s var(--ease), border-color .5s ease, box-shadow .6s ease, background .5s ease;
+    animation: riseT .9s var(--ease) backwards, idleFloat 7s ease-in-out infinite;
+    animation-delay: calc(.3s + var(--i, 0) * .1s), calc(1.5s + var(--i, 0) * .1s);
+    animation-duration: .9s, calc(6s + var(--i, 0) * .9s);
+}
+.card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.2) 50%, transparent 70%); transform: translateX(-130%); }
+.card:hover { transform: translateY(-8px) rotateX(5deg); border-color: rgba(190,220,255,.5); background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.05)); box-shadow: 0 24px 50px rgba(0,0,0,.4), 0 0 40px rgba(125,211,252,.15), inset 0 1px 0 rgba(255,255,255,.28); }
+.card:hover::after { animation: sheen 1s var(--ease); }
+.card:nth-child(1) { --i: 0; } .card:nth-child(2) { --i: 1; } .card:nth-child(3) { --i: 2; }
+.icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; margin-bottom: .8rem; background: linear-gradient(135deg, rgba(125,211,252,.28), rgba(167,139,250,.28)); border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+.icon svg { width: 22px; height: 22px; stroke: #e6f4ff; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.card-t { font-weight: 600; color: #fff; margin-bottom: .25rem; letter-spacing: -.01em; }
+.card-d { font-size: .85rem; line-height: 1.5; color: var(--muted); font-weight: 300; }
+.card-k { font-size: .68rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #9fb3dd; margin-bottom: .35rem; }
+.card-v { font-size: 1.7rem; font-weight: 300; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .grid3 { grid-template-columns: 1fr; } }
+
 /* ---------- welcome ---------- */
-.hero { text-align: center; padding-top: .4rem; }
+.navbar { display: flex; justify-content: space-between; align-items: center; padding: .55rem .6rem .55rem 1rem; border-radius: 999px; margin-bottom: 1.4rem; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; letter-spacing: .04em; color: #fff; font-size: .95rem; }
+.brand svg { width: 22px; height: 22px; stroke: var(--sky); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.status { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .85rem; border-radius: 999px; font-size: .72rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: #bff5d3; background: rgba(134,239,172,.1); border: 1px solid rgba(134,239,172,.3); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #86efac; box-shadow: 0 0 10px #86efac; animation: softPulse 1.6s ease-in-out infinite; }
+.hero { text-align: center; }
 .eyebrow { display: inline-block; padding: .38rem .95rem; border-radius: 999px; font-size: .72rem; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: #cfe6ff; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); }
-.arm { width: min(300px, 72vw); display: block; margin: 1.2rem auto .6rem; animation: floatY 6s ease-in-out infinite; }
+.stage { position: relative; display: flex; justify-content: center; align-items: center; min-height: 340px; margin: .6rem 0 .2rem; }
+.arm { position: relative; z-index: 2; width: min(340px, 78vw); display: block; animation: floatY 6s ease-in-out infinite; }
 .arm rect { fill: url(#gl); stroke: rgba(255,255,255,.5); stroke-width: 1.2; }
 .arm circle { fill: url(#ac); }
 .a1 { transform-origin: 120px 124px; animation: swingA 5.5s ease-in-out infinite alternate; }
@@ -119,27 +140,69 @@ html, body, .stApp, .stApp button, .stApp input { font-family: 'Inter', system-u
 .a3 { transform-origin: 190px 58px;  animation: swingC 2.6s ease-in-out infinite alternate; }
 .c1 { animation: floatY 5s ease-in-out infinite; }
 .c2 { animation: floatY 7s ease-in-out -2s infinite; }
-.title { font-size: clamp(2rem, 7.4vw, 3.3rem); font-weight: 600; line-height: 1.08; letter-spacing: -.03em; margin: .4rem 0 .9rem; color: #fff; background: linear-gradient(120deg, #ffffff 15%, #bfe3ff 50%, #c9b8ff 85%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-.lead { color: var(--muted); font-size: 1.06rem; line-height: 1.6; max-width: 30rem; margin: 0 auto 1.4rem; font-weight: 300; }
-.credit { text-align: center; color: #66739a; font-size: .8rem; letter-spacing: .08em; margin-top: 1.1rem; }
+/* orbiting rings */
+.ring { position: absolute; left: 50%; top: 50%; aspect-ratio: 1; border-radius: 50%; margin: 0; translate: -50% -50%; pointer-events: none; }
+.r1 { width: min(330px, 86%); border: 1px solid rgba(255,255,255,.14); animation: spin 22s linear infinite; }
+.r2 { width: min(430px, 100%); border: 1px dashed rgba(255,255,255,.1); animation: spinRev 34s linear infinite; }
+.r1::after, .r2::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 16px var(--sky); }
+.r2::after { background: var(--violet); box-shadow: 0 0 16px var(--violet); top: auto; bottom: -5px; }
+/* tumbling glass shards */
+.shard { position: absolute; border-radius: 12px; background: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.04)); border: 1px solid rgba(255,255,255,.26); box-shadow: 0 10px 30px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.35); pointer-events: none; }
+.s1 { width: 46px; height: 46px; left: 9%; top: 52%; animation: floatT 8s ease-in-out infinite, tumble 26s linear infinite; }
+.s2 { width: 30px; height: 30px; right: 14%; top: 8%; border-radius: 9px; animation: floatT 6s ease-in-out -2s infinite, tumble 20s linear infinite reverse; }
+.s3 { width: 22px; height: 22px; right: 8%; bottom: 8%; border-radius: 7px; animation: floatT 7s ease-in-out -4s infinite, tumble 30s linear infinite; }
+/* floating glass badges */
+.fb { position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: .5rem; padding: .5rem .95rem; border-radius: 999px; font-size: .82rem; font-weight: 500; color: #fff; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 12px 30px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.fb i { width: 7px; height: 7px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 10px var(--sky); }
+.fb1 { left: 0; top: 14%; animation: floatT 6s ease-in-out infinite; }
+.fb2 { right: 0; top: 36%; animation: floatT 7s ease-in-out -2s infinite; }
+.fb2 i { background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+.fb3 { left: 4%; bottom: 6%; animation: floatT 8s ease-in-out -4s infinite; }
+.fb3 i { background: #86efac; box-shadow: 0 0 10px #86efac; }
+@media (max-width: 560px) { .fb { font-size: .7rem; padding: .35rem .7rem; } .stage { min-height: 300px; } }
+.title { font-size: clamp(2.1rem, 7.6vw, 3.4rem); font-weight: 600; line-height: 1.06; letter-spacing: -.03em; margin: .6rem 0 .9rem; color: #fff; background: linear-gradient(120deg, #ffffff 15%, #bfe3ff 50%, #c9b8ff 85%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.lead { color: var(--muted); font-size: 1.06rem; line-height: 1.6; max-width: 31rem; margin: 0 auto 1.6rem; font-weight: 300; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin: 2rem 0 .4rem; }
+.statc { text-align: center; padding: .9rem .4rem; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); transition: transform .6s var(--ease), background .4s ease; }
+.statc:hover { transform: translateY(-5px); background: rgba(255,255,255,.1); }
+.statc b { display: block; font-size: 1.6rem; font-weight: 300; color: #fff; letter-spacing: -.02em; }
+.statc span { font-size: .72rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.steps { margin: .2rem 0 .4rem; }
+.step { position: relative; display: flex; gap: 1rem; align-items: flex-start; padding: .8rem .4rem; animation: riseT .9s var(--ease) backwards; animation-delay: calc(.5s + var(--i, 0) * .12s); }
+.step:nth-child(1) { --i: 0; } .step:nth-child(2) { --i: 1; } .step:nth-child(3) { --i: 2; }
+.step:not(:last-child)::after { content: ""; position: absolute; left: 1.45rem; top: 3.3rem; bottom: -.4rem; width: 1px; background: linear-gradient(rgba(255,255,255,.28), transparent); }
+.num { flex: none; width: 2.1rem; height: 2.1rem; display: grid; place-items: center; border-radius: 50%; font-weight: 600; font-size: .9rem; color: #06101f; background: linear-gradient(135deg, var(--sky), var(--violet)); box-shadow: 0 6px 20px rgba(125,211,252,.35); }
+.step-t { font-weight: 600; color: #fff; }
+.step-d { font-size: .88rem; color: var(--muted); font-weight: 300; }
+.credit { text-align: center; color: #66739a; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; margin-top: 1.2rem; }
 
-/* ---------- headings and labels ---------- */
+/* ---------- headings, labels, notes ---------- */
 .page-head { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 600; letter-spacing: -.02em; color: #fff; margin-bottom: .25rem; }
-.page-sub { color: var(--muted); font-weight: 300; margin-bottom: 1.2rem; }
+.page-sub { color: var(--muted); font-weight: 300; margin-bottom: 1rem; }
 .label { font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #9fb3dd; margin: 1.3rem 0 .6rem; }
-.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .8rem; }
-.chip { padding: .45rem .9rem; border-radius: 999px; font-size: .85rem; color: var(--ink); background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
-.chip b { font-weight: 500; color: var(--muted); margin-right: .45rem; }
-.tip { color: #7f8db3; font-size: .9rem; font-weight: 300; margin-bottom: .6rem; }
+.note { padding: .75rem 1rem; margin-top: .7rem; border-radius: 14px; font-size: .92rem; color: #cfdcf5; font-weight: 300; background: rgba(125,211,252,.07); border: 1px solid rgba(125,211,252,.22); border-left: 3px solid var(--sky); animation: riseT .6s var(--ease) backwards; }
+.brief { padding: .4rem 1rem; border-radius: 18px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.brief-row { display: flex; justify-content: space-between; padding: .6rem 0; font-size: .95rem; color: var(--muted); }
+.brief-row + .brief-row { border-top: 1px solid rgba(255,255,255,.08); }
+.brief-row b { font-weight: 500; color: #fff; font-variant-numeric: tabular-nums; }
+.cubes { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; padding: 1rem 0 .2rem; min-height: 3.4rem; }
+.cubes i { width: 24px; height: 24px; border-radius: 8px; background: linear-gradient(135deg, rgba(125,211,252,.75), rgba(167,139,250,.55)); border: 1px solid rgba(255,255,255,.4); box-shadow: 0 6px 16px rgba(125,211,252,.25), inset 0 1px 0 rgba(255,255,255,.5); animation: cubeIn .6s var(--ease) backwards; }
+.cubes i:nth-child(even) { background: linear-gradient(135deg, rgba(167,139,250,.75), rgba(244,114,182,.5)); }
+.cubes i:nth-child(1) { animation-delay: .05s; } .cubes i:nth-child(2) { animation-delay: .1s; } .cubes i:nth-child(3) { animation-delay: .15s; }
+.cubes i:nth-child(4) { animation-delay: .2s; }  .cubes i:nth-child(5) { animation-delay: .25s; } .cubes i:nth-child(6) { animation-delay: .3s; }
+.cubes i:nth-child(7) { animation-delay: .35s; } .cubes i:nth-child(8) { animation-delay: .4s; }  .cubes i:nth-child(9) { animation-delay: .45s; }
 
 /* ---------- timer ---------- */
-.timer-box { text-align: center; font-size: clamp(3.2rem, 14vw, 5.6rem); font-weight: 200; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 40px rgba(125,211,252,.55); padding: .4rem 0 .2rem; }
+.timer-card { text-align: center; padding: 1.1rem 1rem .9rem; margin: .2rem 0 .8rem; border-radius: 24px; background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025)); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+.pill { display: inline-flex; align-items: center; gap: .5rem; padding: .35rem .85rem; border-radius: 999px; font-size: .7rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); color: #d6e2ff; }
+.pill.paused .dot { background: #fde68a; box-shadow: 0 0 10px #fde68a; }
+.pill.done .dot { background: #fda4af; box-shadow: 0 0 10px #fda4af; animation: none; }
+.timer-box { text-align: center; font-size: clamp(3.2rem, 14vw, 5.6rem); font-weight: 200; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 40px rgba(125,211,252,.55); padding: .3rem 0 .2rem; }
 .timer-box.paused { color: #fde68a; text-shadow: 0 0 40px rgba(253,230,138,.45); animation: softPulse 1.8s ease-in-out infinite; }
 .timer-box.low { color: #fda4af; text-shadow: 0 0 40px rgba(251,113,133,.6); animation: lowPulse 1s ease-in-out infinite; }
-.bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; margin: .2rem 0 1rem; }
+.bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.1); overflow: hidden; margin: .3rem .4rem .3rem; }
 .bar > div { height: 100%; width: 100%; transform-origin: left; border-radius: 999px; background: linear-gradient(90deg, var(--sky), var(--violet)); transition: transform 1s linear; }
-.paused-tag { text-align: center; color: #fde68a; font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; margin-bottom: .6rem; }
-.timesup { text-align: center; font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 600; letter-spacing: -.02em; color: #ffd4da; padding: 1.4rem .8rem; margin: .4rem 0 .8rem; border-radius: 24px; background: linear-gradient(145deg, rgba(251,113,133,.22), rgba(251,113,133,.06)); border: 1px solid rgba(251,113,133,.5); box-shadow: 0 20px 60px rgba(251,113,133,.25), inset 0 1px 0 rgba(255,255,255,.2); animation: pop .7s var(--ease) both; }
+.timesup { text-align: center; font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 600; letter-spacing: -.02em; color: #ffd4da; padding: 1.3rem .8rem; margin: .8rem 0 .2rem; border-radius: 22px; background: linear-gradient(145deg, rgba(251,113,133,.22), rgba(251,113,133,.06)); border: 1px solid rgba(251,113,133,.5); box-shadow: 0 20px 60px rgba(251,113,133,.25), inset 0 1px 0 rgba(255,255,255,.2); animation: pop .7s var(--ease) both; }
 .timesup small { display: block; font-size: .9rem; font-weight: 300; color: #ffc2cb; letter-spacing: .02em; margin-top: .5rem; }
 
 /* ---------- buttons ---------- */
@@ -166,10 +229,21 @@ html, body, .stApp, .stApp button, .stApp input { font-family: 'Inter', system-u
 }
 .st-key-play_btn button p, .st-key-start_btn button p { color: #06101f; font-weight: 600; }
 .st-key-play_btn button:hover:not(:disabled), .st-key-start_btn button:hover:not(:disabled) { background: linear-gradient(135deg, rgba(150,222,255,1), rgba(190,165,255,1)); box-shadow: 0 18px 56px rgba(125,211,252,.5), inset 0 1px 0 rgba(255,255,255,.6); }
-.st-key-play_btn button { padding: 1.05rem 1rem; animation: breathe 3.4s ease-in-out infinite; }
-.st-key-play_btn button p { font-size: 1.1rem; letter-spacing: .06em; }
+
+/* big centered play button with a ripple halo */
+.st-key-play_btn .stButton { position: relative; display: flex; justify-content: center; margin: .4rem 0 .6rem; }
+.st-key-play_btn button { width: min(460px, 100%); min-height: 4.8rem; padding: 1.3rem 1.5rem; border-radius: 24px; animation: breathe 3.4s ease-in-out infinite; }
+.st-key-play_btn button p { font-size: 1.4rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.st-key-play_btn button p::before { content: ""; display: inline-block; vertical-align: middle; margin: -.15rem .9rem 0 0; border-left: 15px solid #06101f; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+.st-key-play_btn .stButton::before, .st-key-play_btn .stButton::after {
+    content: ""; position: absolute; left: 50%; top: 0; translate: -50% 0; width: min(460px, 100%); height: 100%;
+    border-radius: 24px; border: 2px solid rgba(125,211,252,.55); pointer-events: none; animation: ripple 2.8s ease-out infinite;
+}
+.st-key-play_btn .stButton::after { animation-delay: 1.4s; }
 .st-key-back_home_btn button, .st-key-back_setup_btn button { background: transparent; box-shadow: none; }
 .st-key-back_home_btn button p, .st-key-back_setup_btn button p { color: var(--muted); }
+.st-key-start_btn button { min-height: 3.6rem; }
+.st-key-start_btn button p { font-size: 1.1rem; letter-spacing: .08em; }
 
 /* ---------- inputs ---------- */
 div[role="radiogroup"] { gap: .55rem; }
@@ -192,7 +266,7 @@ div[data-baseweb="input"]:focus-within { border-color: rgba(125,211,252,.7); box
 /* respect people who turn animations off in their OS */
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 """
-st.markdown("<style>" + CSS + "</style>", unsafe_allow_html=True)
+st.markdown("<style>" + BACKGROUND_CSS + CSS + "</style>", unsafe_allow_html=True)
 
 # ----------------------------------------------------------------------------
 # State
@@ -359,24 +433,24 @@ def timer_panel():
     frac = 0.0 if ss.total <= 0 else max(0.0, min(1.0, ss.remaining / ss.total))
 
     if ss.status == "finished":
-        st.markdown(
-            '<div class="timesup">Time\'s up'
-            '<small>Press Reset Time to go again.</small></div>',
-            unsafe_allow_html=True,
+        card = (
+            '<div class="timer-card"><span class="pill done"><span class="dot"></span>Finished</span>'
+            '<div class="timesup">Time\'s up<small>Press Reset time to go again.</small></div></div>'
         )
     else:
+        paused = ss.status == "paused"
         cls = "timer-box"
-        if ss.status == "paused":
+        if paused:
             cls += " paused"
         elif secs <= 10:
             cls += " low"
-        st.markdown(
+        card = (
+            f'<div class="timer-card"><span class="pill{" paused" if paused else ""}">'
+            f'<span class="dot"></span>{"Paused" if paused else "Running"}</span>'
             f'<div class="{cls}">{clock}</div>'
-            f'<div class="bar"><div style="transform:scaleX({frac:.4f})"></div></div>',
-            unsafe_allow_html=True,
+            f'<div class="bar"><div style="transform:scaleX({frac:.4f})"></div></div></div>'
         )
-        if ss.status == "paused":
-            st.markdown('<div class="paused-tag">Paused</div>', unsafe_allow_html=True)
+    st.markdown(card, unsafe_allow_html=True)
 
     c1, c2 = st.columns(2)
     c1.button(
@@ -418,20 +492,66 @@ ARM_SVG = (
     '</g></g></g></svg>'
 )
 
+ICON_CUBE = '<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'
+ICON_BARS = '<svg viewBox="0 0 24 24"><path d="M5 20v-6M12 20V9M19 20V4"/></svg>'
+ICON_CLOCK = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+ICON_LOGO = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 15l4-7 4 7M9.5 12.5h5"/></svg>'
+
+
+def feature_card(icon: str, title: str, text: str) -> str:
+    return (f'<div class="card"><div class="icon">{icon}</div>'
+            f'<div class="card-t">{title}</div><div class="card-d">{text}</div></div>')
+
 
 def page_home():
     st.markdown(
+        f'<div class="navbar"><div class="brand">{ICON_LOGO}<span>ROBO LAB</span></div>'
+        '<div class="status"><span class="dot"></span>Systems online</div></div>'
         '<div class="hero"><span class="eyebrow">Interactive building challenge</span>'
+        '<div class="stage"><div class="ring r1"></div><div class="ring r2"></div>'
+        '<i class="shard s1"></i><i class="shard s2"></i><i class="shard s3"></i>'
         + ARM_SVG +
+        '<span class="fb fb1"><i></i>Memorize</span>'
+        '<span class="fb fb2"><i></i>Build</span>'
+        '<span class="fb fb3"><i></i>Beat the clock</span></div>'
         '<div class="title">Robotic Arm<br>Building Game</div>'
         '<div class="lead">Study the structure in 3D, then build it from memory before the clock runs out.</div>'
         '</div>',
         unsafe_allow_html=True,
     )
-    _, mid, _ = st.columns([1, 2, 1])
-    with mid:
-        st.button("Play", on_click=navigate, args=("setup",), key="play_btn")
-    st.markdown('<div class="credit">1 PLAYER</div>', unsafe_allow_html=True)
+
+    st.button("Play", on_click=navigate, args=("setup",), key="play_btn")
+
+    st.markdown(
+        '<div class="stats">'
+        '<div class="statc"><b>3</b><span>Difficulty levels</span></div>'
+        '<div class="statc"><b>4-9</b><span>Blocks per round</span></div>'
+        '<div class="statc"><b>59:59</b><span>Longest timer</span></div></div>'
+        '<div class="label">Features</div>'
+        '<div class="grid3">'
+        + feature_card(ICON_CUBE, "3D inspection", "Drag to spin the structure and study it from every angle.")
+        + feature_card(ICON_BARS, "Three levels", "From low and colorful to tall stacks in near-identical shades.")
+        + feature_card(ICON_CLOCK, "Your own timer", "Set minutes and seconds, then pause or reset any time.")
+        + '</div>'
+        '<div class="label">How it works</div>'
+        '<div class="steps">'
+        '<div class="step"><div class="num">1</div><div><div class="step-t">Set it up</div>'
+        '<div class="step-d">Pick a difficulty, a time limit and how many blocks to use.</div></div></div>'
+        '<div class="step"><div class="num">2</div><div><div class="step-t">Memorize</div>'
+        '<div class="step-d">Rotate the 3D structure while the countdown runs.</div></div></div>'
+        '<div class="step"><div class="num">3</div><div><div class="step-t">Build</div>'
+        '<div class="step-d">Recreate it with your own blocks before time is up.</div></div></div>'
+        '</div>'
+        '<div class="credit">Robotic Arm Building Game</div>',
+        unsafe_allow_html=True,
+    )
+
+
+DIFF_NOTES = {
+    "Easy": "Low builds, up to 2 layers, in bright colors that are easy to tell apart.",
+    "Medium": "Taller builds, up to 3 layers, in bright colors.",
+    "Hard": "Up to 5 layers in near-identical shades. Look closely.",
+}
 
 
 def page_setup():
@@ -444,6 +564,7 @@ def page_setup():
     st.markdown('<div class="label">Difficulty</div>', unsafe_allow_html=True)
     st.radio("Difficulty", ["Easy", "Medium", "Hard"], key="difficulty",
              horizontal=True, label_visibility="collapsed")
+    st.markdown(f'<div class="note">{DIFF_NOTES[ss.difficulty]}</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="label">Time limit</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
@@ -454,9 +575,20 @@ def page_setup():
     st.slider("Number of blocks", min_value=4, max_value=9, key="num_blocks",
               label_visibility="collapsed")
 
-    no_time = (ss.minutes * 60 + ss.seconds) == 0
+    total = ss.minutes * 60 + ss.seconds
+    no_time = total == 0
     if no_time:
         st.warning("Please set a time limit greater than 0.")
+
+    st.markdown(
+        '<div class="label">Mission brief</div>'
+        '<div class="brief">'
+        f'<div class="brief-row">Level<b>{ss.difficulty}</b></div>'
+        f'<div class="brief-row">Time limit<b>{total // 60:02d}:{total % 60:02d}</b></div>'
+        f'<div class="brief-row">Blocks<b>{ss.num_blocks}</b></div>'
+        f'<div class="cubes">{"<i></i>" * ss.num_blocks}</div></div>',
+        unsafe_allow_html=True,
+    )
 
     st.write("")
     st.button("Start game", on_click=start_game, disabled=no_time, key="start_btn")
@@ -467,10 +599,12 @@ def page_game():
     limit = f"{int(ss.total) // 60:02d}:{int(ss.total) % 60:02d}"
     st.markdown(
         '<div class="page-head">Memorize the structure</div>'
-        f'<div class="chips"><span class="chip"><b>Level</b>{ss.difficulty}</span>'
-        f'<span class="chip"><b>Blocks</b>{ss.num_blocks}</span>'
-        f'<span class="chip"><b>Limit</b>{limit}</span></div>'
-        '<div class="tip">Drag to rotate. Scroll to zoom.</div>',
+        '<div class="page-sub">Study every angle, then rebuild it from memory.</div>'
+        '<div class="grid3">'
+        f'<div class="card"><div class="card-k">Level</div><div class="card-v">{ss.difficulty}</div></div>'
+        f'<div class="card"><div class="card-k">Blocks</div><div class="card-v">{ss.num_blocks}</div></div>'
+        f'<div class="card"><div class="card-k">Time limit</div><div class="card-v">{limit}</div></div>'
+        '</div>',
         unsafe_allow_html=True,
     )
 
@@ -479,35 +613,29 @@ def page_game():
     blocks = build_structure(ss.num_blocks, ss.difficulty, ss.seed)
     st.plotly_chart(build_figure(blocks, ss.difficulty), key="structure_chart")
 
+    st.markdown(
+        '<div class="grid3">'
+        + feature_card(ICON_CUBE, "Drag", "Rotate the view around the structure.")
+        + feature_card(ICON_BARS, "Scroll", "Zoom in to check the small details.")
+        + feature_card(ICON_CLOCK, "Right-drag", "Pan the structure across the frame.")
+        + '</div>',
+        unsafe_allow_html=True,
+    )
+
     st.button("Back to setup", on_click=navigate, args=("setup",), key="back_setup_btn")
 
 
 PAGES = {"home": page_home, "setup": page_setup, "game": page_game}
 
-# Where the background light sits on each page. The glow layers slide there
-# smoothly (CSS transition on `translate`) whenever the page changes.
-SCENE = {
-    "home":  ("0vw", "0vh", "0vw", "0vh"),
-    "setup": ("-16vw", "-9vh", "12vw", "7vh"),
-    "game":  ("14vw", "8vh", "-14vw", "-6vh"),
-}
 
-
-def set_scene(page: str):
-    a, b, c, d = SCENE[page]
-    st.markdown(
-        "<style>"
-        f":root {{ --dir: {ss.direction}; }}"
-        f".stApp::before {{ translate: {a} {b}; }}"
-        f"[data-testid='stAppViewContainer']::before {{ translate: {c} {d}; }}"
-        "</style>",
-        unsafe_allow_html=True,
-    )
+def set_direction():
+    """Tells the CSS which way to glide (forward or back)."""
+    st.markdown(f"<style>:root {{ --dir: {ss.direction}; }}</style>", unsafe_allow_html=True)
 
 
 if ss.page == "leave":
-    # Phase 1: the old page glides out while the background light starts moving.
-    set_scene(ss.nav_to)
+    # Phase 1: the old page glides out.
+    set_direction()
     with st.container(key=f"leave-{ss.nav_from}"):
         PAGES[ss.nav_from]()
     time.sleep(0.5)
@@ -517,6 +645,6 @@ if ss.page == "leave":
     st.rerun()
 else:
     # Phase 2: the new page glides in.
-    set_scene(ss.page)
+    set_direction()
     with st.container(key=f"page-{ss.page}"):
         PAGES[ss.page]()
