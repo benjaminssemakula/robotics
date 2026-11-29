@@ -439,7 +439,11 @@ html { scroll-behavior: smooth; }
   [data-testid="stAppViewContainer"]::before, [data-testid="stAppViewContainer"]::after { animation: none !important; }
 }
 """
-st.markdown(VIDEO_BACKGROUND_HTML + "<style>" + BACKGROUND_CSS + CSS + "</style>", unsafe_allow_html=True)
+# Inject CSS in its own HTML block. Keeping it separate from the video markup
+# prevents Streamlit's Markdown parser from displaying the CSS as page text.
+st.markdown("<style>" + BACKGROUND_CSS + CSS + "</style>", unsafe_allow_html=True)
+# Add the video element separately; its fixed positioning keeps it behind the UI.
+st.markdown(VIDEO_BACKGROUND_HTML, unsafe_allow_html=True)
 
 # ----------------------------------------------------------------------------
 # State
