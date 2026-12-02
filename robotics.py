@@ -622,8 +622,39 @@ EDGES = [(0, 1), (1, 2), (2, 3), (3, 0), (4, 5), (5, 6),
 DIRS = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
 
 
+def is_grounded(pos, taken):
+    """True if the block rests on the floor, directly or through a stack of blocks reaching it."""
+    x, y, z = pos
+    while z > 0:
+        z -= 1
+        if (x, y, z) not in taken:
+            return False
+    return True
+
+
+def is_valid_addition(p, taken):
+    """Real magnetic blocks can hold only ONE hanging block, never a chain of them.
+
+    A block is "hanging" when it is not grounded (nothing solid under it, so only a magnet
+    holds it). Adding p is allowed unless p would be hanging while touching another hanging
+    block. This also stops anything being stacked on a hanging block, because the block on
+    top of it would be hanging too.
+    """
+    after = taken | {p}
+    if is_grounded(p, after):
+        return True
+    for dx, dy, dz in DIRS:
+        q = (p[0] + dx, p[1] + dy, p[2] + dz)
+        if q in after and not is_grounded(q, after):
+            return False
+    return True
+
+
 def build_structure(n: int, difficulty: str, seed: int):
-    """Grow a connected structure of n blocks. Harder = taller and more 3D."""
+    """Grow a connected structure of n blocks. Harder = taller and more 3D.
+
+    Every hanging block is held by a grounded block; no two hanging blocks ever touch.
+    """
     rng = random.Random(seed)
     max_z = MAX_HEIGHT[difficulty]
     blocks = [(0, 0, 0)]
@@ -633,7 +664,7 @@ def build_structure(n: int, difficulty: str, seed: int):
         options = []
         for dx, dy, dz in DIRS:
             p = (base[0] + dx, base[1] + dy, base[2] + dz)
-            if p in taken or not (0 <= p[2] <= max_z):
+            if p in taken or not (0 <= p[2] <= max_z) or not is_valid_addition(p, taken):
                 continue
             weight = 3 if (difficulty == "Hard" and p[2] > 0) else 1
             options += [p] * weight
